@@ -1,12 +1,9 @@
 /**
  * Skyline - Main Application Logic
- * Manages background scenes, UI floating panels, fullscreen mode, ambient sliders, and app reset.
+ * Manages background scenes, UI floating panels, fullscreen mode, and app reset.
  */
 const App = (() => {
     let currentPanelId = null;
-    let fireAudioCtx = null;
-    let fireGainNode = null;
-    let fireNoiseSource = null;
     let currentUser = null;
     let chatUnsubscribe = null;
     let currentTutStep = 0;
@@ -179,7 +176,6 @@ const App = (() => {
             document.addEventListener(ev, handleFullscreenChange);
         });
 
-        setupAmbientSliders();
         setupChat();
         updateChatAuthState();
 
@@ -263,15 +259,9 @@ const App = (() => {
     }
 
     function switchBackground(videoId, btnElement) {
-        const rainSlider = document.getElementById('rainVolume');
-        const rainVol = rainSlider ? parseFloat(rainSlider.value) : 0;
-
         const allVideos = document.querySelectorAll('.bg-container video');
         allVideos.forEach(vid => {
             vid.classList.remove('active');
-            if (vid.id === 'vid-rain' && rainVol > 0) {
-                return;
-            }
             vid.pause();
         });
 
@@ -336,117 +326,9 @@ const App = (() => {
         }
     }
 
-    function initFireplaceAudio() {
-        if (fireAudioCtx) return;
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        try {
-            fireAudioCtx = new AudioCtx();
-
-            const bufferSize = fireAudioCtx.sampleRate * 2;
-            const noiseBuffer = fireAudioCtx.createBuffer(1, bufferSize, fireAudioCtx.sampleRate);
-            const output = noiseBuffer.getChannelData(0);
-            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-            for (let i = 0; i < bufferSize; i++) {
-                const white = Math.random() * 2 - 1;
-                b0 = 0.99886 * b0 + white * 0.0555179;
-                b1 = 0.99332 * b1 + white * 0.0750759;
-                b2 = 0.96900 * b2 + white * 0.1538520;
-                b3 = 0.86650 * b3 + white * 0.3104856;
-                b4 = 0.55000 * b4 + white * 0.5329522;
-                b5 = -0.7616 * b5 - white * 0.0168980;
-                output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
-                b6 = white * 0.115926;
-                if (Math.random() < 0.001) {
-                    output[i] += (Math.random() * 2 - 1) * 0.8;
-                }
-            }
-
-            fireNoiseSource = fireAudioCtx.createBufferSource();
-            fireNoiseSource.buffer = noiseBuffer;
-            fireNoiseSource.loop = true;
-
-            const lowpass = fireAudioCtx.createBiquadFilter();
-            lowpass.type = 'lowpass';
-            lowpass.frequency.value = 1000;
-
-            fireGainNode = fireAudioCtx.createGain();
-            fireGainNode.gain.value = 0;
-
-            fireNoiseSource.connect(lowpass);
-            lowpass.connect(fireGainNode);
-            fireGainNode.connect(fireAudioCtx.destination);
-            fireNoiseSource.start(0);
-        } catch (err) {
-            console.warn('Web Audio Fireplace initialization error:', err);
-        }
-    }
-
-    function setFireVolume(volume) {
-        if (volume > 0) {
-            initFireplaceAudio();
-            if (fireAudioCtx && fireAudioCtx.state === 'suspended') {
-                fireAudioCtx.resume().catch(() => {});
-            }
-            if (fireGainNode && fireAudioCtx) {
-                fireGainNode.gain.setValueAtTime(volume * 0.8, fireAudioCtx.currentTime);
-            }
-        } else {
-            if (fireGainNode && fireAudioCtx) {
-                fireGainNode.gain.setValueAtTime(0, fireAudioCtx.currentTime);
-            }
-        }
-    }
-
-    function setupAmbientSliders() {
-        const rainSlider = document.getElementById('rainVolume');
-        const rainVid = document.getElementById('vid-rain');
-        const fireSlider = document.getElementById('fireVolume');
-
-        if (rainSlider && rainVid) {
-            rainSlider.addEventListener('input', (e) => {
-                const vol = parseFloat(e.target.value);
-                if (vol > 0) {
-                    rainVid.muted = false;
-                    rainVid.volume = vol;
-                    if (rainVid.paused) {
-                        rainVid.play().catch(() => {});
-                    }
-                } else {
-                    rainVid.volume = 0;
-                    if (!rainVid.classList.contains('active')) {
-                        rainVid.muted = true;
-                        rainVid.pause();
-                    } else {
-                        rainVid.muted = true;
-                    }
-                }
-            });
-        }
-
-        if (fireSlider) {
-            fireSlider.addEventListener('input', (e) => {
-                const vol = parseFloat(e.target.value);
-                setFireVolume(vol);
-            });
-        }
-    }
-
     function resetToHome() {
         const rainBtn = document.querySelector('.bg-btn');
         switchBackground('vid-rain', rainBtn);
-
-        const rainSlider = document.getElementById('rainVolume');
-        const fireSlider = document.getElementById('fireVolume');
-        const rainVid = document.getElementById('vid-rain');
-
-        if (rainSlider) rainSlider.value = 0;
-        if (fireSlider) fireSlider.value = 0;
-        if (rainVid) {
-            rainVid.volume = 0;
-            rainVid.muted = true;
-        }
-        setFireVolume(0);
 
         document.querySelectorAll('.floating-panel').forEach(p => p.classList.remove('active'));
         document.querySelectorAll('.tool-icon-btn').forEach(b => b.classList.remove('active'));
