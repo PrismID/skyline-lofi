@@ -826,6 +826,13 @@
               required.<span style="color: #ff0000">*</span></span
             >
           </div>
+          <div id="emailVerificationPanel" style="display: none; flex-direction: column; gap: 9px; margin-top: 12px; padding: 13px; border: 1px solid rgba(212, 131, 106, 0.35); border-radius: 12px; background: rgba(212, 131, 106, 0.08); text-align: center;">
+            <strong style="color: #f0f4f1; font-size: 13px;">Verify your email</strong>
+            <span id="emailVerificationAddress" style="color: #d4ad94; font-size: 12px; overflow-wrap: anywhere;"></span>
+            <span id="emailVerificationMessage" role="status" aria-live="polite" style="color: #b8cbb9; font-size: 12px; line-height: 1.5;"></span>
+            <button type="button" class="auth-submit-btn" onclick="refreshEmailVerification()" style="margin-top: 3px;">I've verified my email</button>
+            <button type="button" class="auth-submit-btn" onclick="resendVerificationEmail()" style="background: rgba(255,255,255,0.08); color: #f0f4f1; box-shadow: none;">Resend verification email</button>
+          </div>
           <button type="submit" class="auth-submit-btn" id="authSubmitBtn">
             Log In
           </button>
