@@ -11,8 +11,8 @@ const App = (() => {
     let chatUnsubscribe = null;
     let currentTutStep = 0;
 
-    let adminEmailsList = [];
-    let verifiedEmailsList = [];
+    let adminUidsList = [];
+    let verifiedUidsList = [];
 
     const VERIFIED_CHECK_SVG = `
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="13" height="13"><path fill="#42a5f5" d="M24,2l4.5,5L35,5l1.5,6.5L43,13l-2,6.5l5,4.5l-5,4.5l2,6.5l-6.5,1.5L35,43l-6.5-2L24,46l-4.5-5L13,43l-1.5-6.5 L5,35l2-6.5L2,24l5-4.5L5,13l6.5-1.5L13,5l6.5,2L24,2z"/><path fill="#e3f2fd" d="M34.6,14.6L21,28.2l-5.6-5.6l-2.8,2.8l8.4,8.4l16.4-16.4L34.6,14.6z"/></svg>
@@ -63,10 +63,10 @@ const App = (() => {
         }
     ];
 
-    function getUserRoles(email) {
-        const cleanEmail = (email || "").trim().toLowerCase();
-        const isAdmin = adminEmailsList.some(e => String(e).trim().toLowerCase() === cleanEmail);
-        const isVerified = isAdmin || verifiedEmailsList.some(e => String(e).trim().toLowerCase() === cleanEmail);
+    function getUserRoles(uid) {
+        const cleanUid = (uid || "").trim();
+        const isAdmin = !!cleanUid && adminUidsList.includes(cleanUid);
+        const isVerified = isAdmin || (!!cleanUid && verifiedUidsList.includes(cleanUid));
         return { isAdmin, isVerified };
     }
 
@@ -144,7 +144,7 @@ const App = (() => {
             checkAdminAccess(user);
 
             if (openAuthBtn) {
-                const roles = getUserRoles(user.email);
+                const roles = getUserRoles(user.uid);
                 const parts = [];
                 if (roles.isAdmin) parts.push(ADMIN_SHIELD_HTML);
                 if (roles.isVerified) parts.push(`<span class="chat-badge-verified" title="Verified User">${VERIFIED_CHECK_SVG}</span>`);
@@ -198,7 +198,7 @@ const App = (() => {
                     }
                 }
 
-                if (activeUser && adminEmailsList.length === 0 && verifiedEmailsList.length === 0) {
+                if (activeUser && adminUidsList.length === 0 && verifiedUidsList.length === 0) {
                     await loadAccessLists();
                 }
 
@@ -706,11 +706,11 @@ const App = (() => {
                 const data = doc.data();
                 const author = data.author || 'Anonymous';
                 const text = data.text || '';
-                const email = data.email || '';
+                const uid = data.uid || '';
 
                 // Role badges come from the trusted access-list configuration.
                 // Never trust isAdmin/isVerified fields stored on a user-created message.
-                const roles = getUserRoles(email);
+                const roles = getUserRoles(uid);
 
                 const bubble = document.createElement('div');
                 bubble.className = 'chat-bubble';
@@ -748,7 +748,6 @@ const App = (() => {
             input.focus();
             return;
         }
-        const email = user.email || '';
 
         try {
             // Firebase can update emailVerified before the cached ID token's
@@ -760,7 +759,7 @@ const App = (() => {
             // Role fields are intentionally omitted because clients cannot assign roles.
             await window.firebaseAPI.addDoc(window.firebaseAPI.collection(window.firebaseAPI.db, "messages"), {
                 author: currentUser,
-                email: email,
+                uid: user.uid,
                 text: text,
                 timestamp: window.firebaseAPI.serverTimestamp()
             });
@@ -788,9 +787,9 @@ const App = (() => {
         if (existingAdminPanel) existingAdminPanel.remove();
         if (!dockTools || !user) return;
 
-        // The Admin panel uses the same config/access_lists.admin_emails
-        // array as the ADMIN badge in chat. Firestore rules enforce permissions.
-        const { isAdmin } = getUserRoles(user.email);
+        // Admin access and chat badges use trusted Firebase UIDs from access_lists.
+        // Firestore rules enforce permissions independently.
+        const { isAdmin } = getUserRoles(user.uid);
         if (!isAdmin) return;
 
         const adminBtn = document.createElement('button');
@@ -827,7 +826,7 @@ const App = (() => {
 
         // This client-side check controls the UI; Firestore rules remain the
         // authority that decides whether each delete is permitted.
-        if (!getUserRoles(user.email).isAdmin) {
+        if (!getUserRoles(user.uid).isAdmin) {
             alert("You do not have permission to clear chat messages.");
             return;
         }
@@ -835,7 +834,7 @@ const App = (() => {
         if (button) button.disabled = true;
 
         try {
-            // Refresh the token so Firestore evaluates the latest authenticated email.
+            // Refresh the token so Firestore evaluates the current authenticated UID.
             await user.getIdToken(true);
 
             const snapshot = await api.getDocs(api.collection(api.db, "messages"));
@@ -872,29 +871,29 @@ const App = (() => {
     async function loadAccessLists() {
         const api = window.firebaseAPI;
         if (!api || !api.db || !api.doc || !api.getDoc) {
-            adminEmailsList = [];
-            verifiedEmailsList = [];
-            return { adminEmails: adminEmailsList, verifiedEmails: verifiedEmailsList };
+            adminUidsList = [];
+            verifiedUidsList = [];
+            return { adminUids: adminUidsList, verifiedUids: verifiedUidsList };
         }
 
         try {
             const snap = await api.getDoc(api.doc(api.db, "config", "access_lists"));
             if (!snap.exists()) {
-                adminEmailsList = [];
-                verifiedEmailsList = [];
-                return { adminEmails: adminEmailsList, verifiedEmails: verifiedEmailsList };
+                adminUidsList = [];
+                verifiedUidsList = [];
+                return { adminUids: adminUidsList, verifiedUids: verifiedUidsList };
             }
 
             const data = snap.data() || {};
-            adminEmailsList = Array.isArray(data.admin_emails) ? data.admin_emails : [];
-            verifiedEmailsList = Array.isArray(data.verified_emails) ? data.verified_emails : [];
+            adminUidsList = Array.isArray(data.admin_uids) ? data.admin_uids.filter(uid => typeof uid === 'string') : [];
+            verifiedUidsList = Array.isArray(data.verified_uids) ? data.verified_uids.filter(uid => typeof uid === 'string') : [];
 
-            return { adminEmails: adminEmailsList, verifiedEmails: verifiedEmailsList };
+            return { adminUids: adminUidsList, verifiedUids: verifiedUidsList };
         } catch (err) {
             console.warn("Failed to load access lists from Firestore:", err);
-            adminEmailsList = [];
-            verifiedEmailsList = [];
-            return { adminEmails: adminEmailsList, verifiedEmails: verifiedEmailsList };
+            adminUidsList = [];
+            verifiedUidsList = [];
+            return { adminUids: adminUidsList, verifiedUids: verifiedUidsList };
         }
     }
 
