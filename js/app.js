@@ -879,8 +879,8 @@ const App = (() => {
         try {
             const snap = await api.getDoc(api.doc(api.db, "config", "access_lists"));
             if (!snap.exists()) {
-                adminEmailsList = [];
-                verifiedEmailsList = [];
+                adminUidsList = [];
+                verifiedUidsList = [];
                 return { adminUids: adminUidsList, verifiedUids: verifiedUidsList };
             }
 
@@ -888,12 +888,12 @@ const App = (() => {
             adminUidsList = Array.isArray(data.admin_uids) ? data.admin_uids.filter(uid => typeof uid === 'string') : [];
             verifiedUidsList = Array.isArray(data.verified_uids) ? data.verified_uids.filter(uid => typeof uid === 'string') : [];
 
-            return { adminEmails: adminEmailsList, verifiedEmails: verifiedEmailsList };
+            return { adminUids: adminUidsList, verifiedUids: verifiedUidsList };
         } catch (err) {
             console.warn("Failed to load access lists from Firestore:", err);
-            adminEmailsList = [];
-            verifiedEmailsList = [];
-            return { adminEmails: adminEmailsList, verifiedEmails: verifiedEmailsList };
+            adminUidsList = [];
+            verifiedUidsList = [];
+            return { adminUids: adminUidsList, verifiedUids: verifiedUidsList };
         }
     }
 
