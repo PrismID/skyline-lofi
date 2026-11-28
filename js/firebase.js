@@ -12,8 +12,6 @@ import {
 import {
     getFirestore,
     collection,
-    getDocs,
-    writeBatch,
     doc,
     addDoc,
     getDoc,
