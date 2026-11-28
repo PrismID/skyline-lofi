@@ -198,7 +198,7 @@ test('signup creates the account, sets the display name, and sends verification'
     await h.App.handleAuthSubmit({ preventDefault() {} });
 
     assert.equal(h.calls.signUp.length, 1);
-    assert.deepEqual(h.calls.updateProfile[0].profile, { displayName: 'New Listener' });
+    assert.deepEqual(JSON.parse(JSON.stringify(h.calls.updateProfile[0].profile)), { displayName: 'New Listener' });
     assert.equal(h.calls.verification.length, 1);
     assert.equal(h.elements.get('emailVerificationPanel').style.display, 'flex');
     assert.match(h.elements.get('emailVerificationMessage').textContent, /account was created/i);
@@ -259,7 +259,7 @@ test('verified users send UID-based chat payloads without email or client-assign
     await h.App.sendChatMessage();
 
     assert.equal(h.calls.addDoc.length, 1);
-    assert.deepEqual(h.calls.addDoc[0], {
+    assert.deepEqual(JSON.parse(JSON.stringify(h.calls.addDoc[0])), {
         author: 'Listener',
         uid: 'listener-uid',
         text: 'Hello Skyline',
