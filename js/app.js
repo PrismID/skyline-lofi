@@ -124,8 +124,22 @@ const App = (() => {
 
     function applyUserAuthUI(user) {
         const openAuthBtn = document.getElementById('openAuthBtn');
+        const verificationPanel = document.getElementById('emailVerificationPanel');
+
         if (user) {
             currentUser = user.displayName || user.email.split('@')[0] || 'Listener';
+
+            // Keep verification controls available after refresh or returning to Skyline.
+            if (user.emailVerified === false) {
+                openAuthModal();
+                showEmailVerification(
+                    user,
+                    'Your email address is not verified yet. Check your inbox, or resend the verification email below.'
+                );
+            } else if (verificationPanel) {
+                verificationPanel.style.display = 'none';
+            }
+
             updateChatAuthState();
             checkAdminAccess(user);
 
@@ -172,10 +186,24 @@ const App = (() => {
 
         if (window.firebaseAPI) {
             window.firebaseAPI.onAuthStateChanged(window.firebaseAPI.auth, async (user) => {
-                if (user && adminEmailsList.length === 0 && verifiedEmailsList.length === 0) {
+                let activeUser = user;
+
+                // Refresh the cached Firebase user so emailVerified reflects the latest
+                // status after the user clicks the verification link and returns.
+                if (activeUser) {
+                    try {
+                        await window.firebaseAPI.reload(activeUser);
+                        activeUser = window.firebaseAPI.auth.currentUser || activeUser;
+                    } catch (err) {
+                        console.warn('Could not refresh Firebase user during startup:', err);
+                    }
+                }
+
+                if (activeUser && adminEmailsList.length === 0 && verifiedEmailsList.length === 0) {
                     await loadAccessLists();
                 }
-                applyUserAuthUI(user);
+
+                applyUserAuthUI(activeUser);
             });
         }
 
