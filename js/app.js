@@ -558,6 +558,12 @@ const App = (() => {
             await api.reload(user);
             const refreshedUser = api.auth.currentUser;
 
+            // Refresh the ID token too, so Firestore receives the updated
+            // email_verified claim after the user verifies their address.
+            if (refreshedUser?.emailVerified) {
+                await refreshedUser.getIdToken(true);
+            }
+
             if (refreshedUser?.emailVerified) {
                 const panel = document.getElementById('emailVerificationPanel');
                 if (panel) panel.style.display = 'none';
@@ -733,8 +739,6 @@ const App = (() => {
         const text = input.value.trim();
         if (!text) return;
 
-        input.value = '';
-
         const user = window.firebaseAPI.auth.currentUser;
         if (!user || !user.emailVerified) {
             alert("Please verify your email address before sending a message.");
@@ -744,6 +748,11 @@ const App = (() => {
         const email = user.email || '';
 
         try {
+            // Firebase can update emailVerified before the cached ID token's
+            // email_verified claim changes. Force-refresh it before Firestore checks
+            // the message creation rule.
+            await user.getIdToken(true);
+
             // Keep this payload aligned with the Firestore create rule.
             // Role fields are intentionally omitted because clients cannot assign roles.
             await window.firebaseAPI.addDoc(window.firebaseAPI.collection(window.firebaseAPI.db, "messages"), {
@@ -752,6 +761,8 @@ const App = (() => {
                 text: text,
                 timestamp: window.firebaseAPI.serverTimestamp()
             });
+
+            input.value = '';
         } catch (err) {
             console.error("Error sending message to Firestore:", err);
             alert("Failed to send message. Please check permissions or network.");
