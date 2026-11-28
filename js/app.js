@@ -182,7 +182,6 @@ const App = (() => {
         setupAmbientSliders();
         setupChat();
         updateChatAuthState();
-        initChatListener();
 
         if (window.firebaseAPI) {
             window.firebaseAPI.onAuthStateChanged(window.firebaseAPI.auth, async (user) => {
@@ -207,7 +206,11 @@ const App = (() => {
             });
         }
 
+        // Load trusted role lists before the first chat snapshot is rendered.
+        // Otherwise messages can render without badges and never be redrawn
+        // when the access-list request finishes.
         await loadAccessLists();
+        initChatListener();
 
         if (window.firebaseAPI?.auth?.currentUser) {
             applyUserAuthUI(window.firebaseAPI.auth.currentUser);
