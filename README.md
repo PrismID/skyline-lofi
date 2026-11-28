@@ -56,3 +56,6 @@ Built from scratch with **3,300+ lines of code** across **HTML, CSS, JavaScript,
 ## 📄 License
 
 Open-source under the [MIT License](LICENSE).
+
+<sub>You may never know what happens.</sub>
+<sub>Rmlyc3Qgb2YgMTI=</sub>
