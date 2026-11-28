@@ -3,6 +3,8 @@ import {
     getAuth,
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
+    sendEmailVerification,
+    reload,
     updateProfile,
     onAuthStateChanged,
     signOut
@@ -38,6 +40,8 @@ window.firebaseAPI = {
     db,
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
+    sendEmailVerification,
+    reload,
     updateProfile,
     onAuthStateChanged,
     signOut,

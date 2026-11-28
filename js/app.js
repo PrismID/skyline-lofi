@@ -483,12 +483,76 @@ const App = (() => {
         }
     }
 
+    function showEmailVerification(user, message) {
+        const panel = document.getElementById('emailVerificationPanel');
+        const messageEl = document.getElementById('emailVerificationMessage');
+        const emailEl = document.getElementById('emailVerificationAddress');
+
+        if (emailEl) emailEl.textContent = user?.email || '';
+        if (messageEl) messageEl.textContent = message;
+        if (panel) panel.style.display = 'flex';
+
+        const submitBtn = document.getElementById('authSubmitBtn');
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerText = 'Log In';
+        }
+    }
+
+    async function resendVerificationEmail() {
+        const api = window.firebaseAPI;
+        const user = api?.auth?.currentUser;
+
+        if (!api || !user) {
+            alert('Please log in first, then request a new verification email.');
+            return;
+        }
+
+        try {
+            await api.sendEmailVerification(user);
+            showEmailVerification(user, 'A new verification email has been sent. Check your inbox and spam folder.');
+        } catch (err) {
+            console.error('Email verification resend error:', err);
+            alert(err.message || 'Could not send the verification email. Please try again later.');
+        }
+    }
+
+    async function refreshEmailVerification() {
+        const api = window.firebaseAPI;
+        const user = api?.auth?.currentUser;
+
+        if (!api || !user) {
+            alert('Your session has expired. Please log in again.');
+            return;
+        }
+
+        try {
+            await api.reload(user);
+            const refreshedUser = api.auth.currentUser;
+
+            if (refreshedUser?.emailVerified) {
+                const panel = document.getElementById('emailVerificationPanel');
+                if (panel) panel.style.display = 'none';
+                await loadAccessLists();
+                applyUserAuthUI(refreshedUser);
+                closeAuthModal();
+                alert('Email verified! You can now use Skyline Community Chat.');
+            } else {
+                showEmailVerification(refreshedUser, 'Your email is not verified yet. Open the link in the email, then click “I’ve verified my email” here.');
+            }
+        } catch (err) {
+            console.error('Email verification refresh error:', err);
+            alert(err.message || 'Could not refresh your verification status. Please try again.');
+        }
+    }
+
     async function handleAuthSubmit(e) {
         e.preventDefault();
         const emailInput = document.getElementById('authEmail');
         const passInput = document.getElementById('authPassword');
         const nameInput = document.getElementById('authName');
         const submitBtn = document.getElementById('authSubmitBtn');
+        const verificationPanel = document.getElementById('emailVerificationPanel');
 
         const email = emailInput ? emailInput.value.trim() : '';
         const password = passInput ? passInput.value : '';
@@ -503,30 +567,43 @@ const App = (() => {
             submitBtn.disabled = true;
             submitBtn.innerText = currentAuthTab === 'signup' ? 'Creating Account...' : 'Logging In...';
         }
+        if (verificationPanel) verificationPanel.style.display = 'none';
 
         try {
+            let user;
+
             if (currentAuthTab === 'signup') {
                 const userCredential = await window.firebaseAPI.createUserWithEmailAndPassword(
                     window.firebaseAPI.auth,
                     email,
                     password
                 );
+                user = userCredential.user;
+
                 if (displayName && window.firebaseAPI.updateProfile) {
-                    await window.firebaseAPI.updateProfile(userCredential.user, {
-                        displayName: displayName
-                    });
+                    await window.firebaseAPI.updateProfile(user, { displayName });
                 }
-            } else {
-                await window.firebaseAPI.signInWithEmailAndPassword(
-                    window.firebaseAPI.auth,
-                    email,
-                    password
-                );
+
+                await window.firebaseAPI.sendEmailVerification(user);
+                showEmailVerification(user, 'Your account was created. We sent a verification link to your inbox. Verify your email, then return here and click “I’ve verified my email”.');
+                return;
             }
 
-            if (submitBtn) {
-                submitBtn.innerText = 'Success!';
+            const userCredential = await window.firebaseAPI.signInWithEmailAndPassword(
+                window.firebaseAPI.auth,
+                email,
+                password
+            );
+            user = userCredential.user;
+            await window.firebaseAPI.reload(user);
+            user = window.firebaseAPI.auth.currentUser;
+
+            if (!user.emailVerified) {
+                showEmailVerification(user, 'Your email address is not verified yet. Check your inbox for the Firebase verification link, or resend it below.');
+                return;
             }
+
+            if (submitBtn) submitBtn.innerText = 'Success!';
             setTimeout(() => {
                 closeAuthModal();
                 if (submitBtn) {
@@ -745,6 +822,8 @@ const App = (() => {
         handleAuthOverlayClick,
         switchAuthTab,
         handleAuthSubmit,
+        resendVerificationEmail,
+        refreshEmailVerification,
         updateChatAuthState,
         sendChatMessage,
         clearChatMessages,
@@ -764,6 +843,8 @@ window.closeAuthModal = () => App.closeAuthModal();
 window.handleAuthOverlayClick = (e) => App.handleAuthOverlayClick(e);
 window.switchAuthTab = (mode) => App.switchAuthTab(mode);
 window.handleAuthSubmit = (e) => App.handleAuthSubmit(e);
+window.resendVerificationEmail = () => App.resendVerificationEmail();
+window.refreshEmailVerification = () => App.refreshEmailVerification();
 window.sendChatMessage = () => App.sendChatMessage();
 window.openTutorial = () => App.openTutorial();
 window.closeTutorial = () => App.closeTutorial();
