@@ -813,14 +813,59 @@ const App = (() => {
     }
 
     async function clearChatMessages() {
-        if (!confirm("Are you sure you want to wipe all community chat messages?")) return;
+        const api = window.firebaseAPI;
+        const user = api?.auth?.currentUser;
+        const button = document.querySelector('#adminPanel button[onclick="App.clearChatMessages()"]');
+
+        if (!api || !user) {
+            alert("Please sign in with an admin account to clear chat messages.");
+            return;
+        }
+
+        // This client-side check controls the UI; Firestore rules remain the
+        // authority that decides whether each delete is permitted.
+        if (!getUserRoles(user.email).isAdmin) {
+            alert("You do not have permission to clear chat messages.");
+            return;
+        }
+
+        if (button) button.disabled = true;
+
         try {
-            alert("Admin action executed!");
+            // Refresh the token so Firestore evaluates the latest authenticated email.
+            await user.getIdToken(true);
+
+            const snapshot = await api.getDocs(api.collection(api.db, "messages"));
+            const messageCount = snapshot.size;
+
+            if (messageCount === 0) {
+                alert("The community chat is already empty.");
+                return;
+            }
+
+            if (!confirm(`Delete all ${messageCount} community chat messages? This cannot be undone.`)) {
+                return;
+            }
+
+            // Firestore batches are limited to 500 writes. Keep a margin below
+            // the limit and commit sequentially to avoid oversized batches.
+            const batchSize = 450;
+            for (let start = 0; start < snapshot.docs.length; start += batchSize) {
+                const batch = api.writeBatch(api.db);
+                snapshot.docs.slice(start, start + batchSize).forEach((messageDoc) => {
+                    batch.delete(messageDoc.ref);
+                });
+                await batch.commit();
+            }
+
+            alert(`Successfully deleted ${messageCount} chat messages.`);
         } catch (err) {
-            console.error("Error clearing chat:", err);
+            console.error("Error clearing chat messages:", err);
+            alert("Could not clear chat messages. Check your admin permissions and connection, then try again.");
+        } finally {
+            if (button) button.disabled = false;
         }
     }
-
     async function loadAccessLists() {
         const api = window.firebaseAPI;
         if (!api || !api.db || !api.doc || !api.getDoc) {
