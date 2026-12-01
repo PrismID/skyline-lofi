@@ -1,0 +1,12 @@
+{
+  "name": "skyline-lofi",
+  "private": true,
+  "version": "4.0.0",
+  "description": "Skyline Lofi web app",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
