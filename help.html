@@ -22,6 +22,10 @@
     <section id="helpVideoOutcome" class="help-outcome" hidden>
       <p>The Skyline bird has selected a very important video for you.</p>
       <div class="help-video-frame"><div id="rickroll-player" title="A surprise video from Skyline"></div></div>
+      <div class="help-video-actions">
+        <button id="rickroll-play" class="skyline-help-button" type="button">Play video</button>
+        <button id="rickroll-unmute" class="skyline-help-button" type="button">Turn sound on</button>
+      </div>
     </section>
 
     <a class="help-real-link" href="https://forms.gle/AftKqZWGCu4nWaAZ6" target="_blank" rel="noopener noreferrer">Need actual help? Open the support questionnaire</a>
@@ -45,12 +49,29 @@
       tag.src = 'https://www.youtube.com/iframe_api';
       document.head.appendChild(tag);
 
+      document.getElementById('rickroll-play').addEventListener('click', () => {
+        if (window.rickrollPlayer) window.rickrollPlayer.playVideo();
+      });
+      document.getElementById('rickroll-unmute').addEventListener('click', () => {
+        if (!window.rickrollPlayer) return;
+        window.rickrollPlayer.unMute();
+        window.rickrollPlayer.setVolume(55);
+      });
+
       window.onYouTubeIframeAPIReady = () => {
-        new YT.Player('rickroll-player', {
+        window.rickrollPlayer = new YT.Player('rickroll-player', {
           videoId: 'dQw4w9WgXcQ',
-          playerVars: { playsinline: 1, rel: 0, controls: 1, autoplay: 0 },
+          playerVars: { playsinline: 1, rel: 0, controls: 1, autoplay: 1, mute: 1 },
           events: {
-            onReady: (event) => event.target.setVolume(55)
+            onReady: (event) => {
+              event.target.mute();
+              event.target.playVideo();
+            },
+            onStateChange: (event) => {
+              if (event.data === YT.PlayerState.PLAYING) {
+                document.getElementById('rickroll-play').hidden = true;
+              }
+            }
           }
         });
       };
