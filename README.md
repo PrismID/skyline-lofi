@@ -6,6 +6,8 @@
 
 ### A minimalist, cozy lofi player for focus, studying, and late-night vibes.
 
+### It's December 1st! Today we celebreate our 100th commit to GitHub!
+
 [![Live App](https://img.shields.io/badge/Launch_Skyline_v4-d4836a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://prismid.github.io/skyline-lofi/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2b332f?style=for-the-badge)](LICENSE)
 [![Code Size](https://img.shields.io/badge/Code-3,300%2B_Lines-2b332f?style=for-the-badge)]()
