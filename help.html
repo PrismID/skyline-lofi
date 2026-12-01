@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111813">
+  <title>Help & Support | Skyline</title>
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles/easter-eggs.css">
+</head>
+<body class="help-page">
+  <main class="help-card">
+    <div class="help-eyebrow">Skyline Support</div>
+    <h1>A little help goes a long way.</h1>
+    <p class="help-intro">Need assistance, found a bug, or have an idea for Skyline? This page has a tiny surprise before you get to the support link.</p>
+
+    <section id="helpFormOutcome" class="help-outcome" hidden>
+      <p>Your support route is ready. Open the questionnaire and tell us what's going on.</p>
+      <a class="skyline-help-button" href="https://forms.gle/AftKqZWGCu4nWaAZ6" target="_blank" rel="noopener noreferrer">Open support questionnaire</a>
+    </section>
+
+    <section id="helpVideoOutcome" class="help-outcome" hidden>
+      <p>The Skyline bird has selected a very important video for you.</p>
+      <div class="help-video-frame"><div id="rickroll-player" title="A surprise video from Skyline"></div></div>
+    </section>
+
+    <a class="help-real-link" href="https://forms.gle/AftKqZWGCu4nWaAZ6" target="_blank" rel="noopener noreferrer">Need actual help? Open the support questionnaire</a>
+    <br>
+    <a class="help-back" href="./index.html">← Back to Skyline</a>
+  </main>
+
+  <script>
+    (() => {
+      const showVideo = Math.random() < 0.5;
+      const form = document.getElementById('helpFormOutcome');
+      const video = document.getElementById('helpVideoOutcome');
+
+      if (!showVideo) {
+        form.hidden = false;
+        return;
+      }
+
+      video.hidden = false;
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+
+      window.onYouTubeIframeAPIReady = () => {
+        new YT.Player('rickroll-player', {
+          videoId: 'dQw4w9WgXcQ',
+          playerVars: { playsinline: 1, rel: 0, controls: 1, autoplay: 0 },
+          events: {
+            onReady: (event) => event.target.setVolume(55)
+          }
+        });
+      };
+    })();
+  </script>
+</body>
+</html>
