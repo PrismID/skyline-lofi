@@ -727,3 +727,39 @@
         .top-auth-btn .chat-badge-verified {
             color: #60a5fa;
         }
+
+
+/* U.S. HOLIDAY BANNER */
+.us-holiday-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 16px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    z-index: 45;
+    background: linear-gradient(90deg, rgba(40, 55, 44, 0.96), rgba(68, 54, 44, 0.96));
+    border-bottom: 1px solid rgba(212, 131, 106, 0.45);
+    color: #f0f4f1;
+    font-family: 'Quicksand', -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.35px;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+}
+.us-holiday-banner[hidden] { display: none; }
+body.has-us-holiday .us-holiday-banner { display: flex; }
+.us-holiday-icon { font-size: 15px; line-height: 1; }
+.us-holiday-label {
+    color: #e5b29e;
+    font-size: 9px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+body.has-us-holiday .top-header,
+body.has-us-holiday .top-auth-btn { top: 52px; }
