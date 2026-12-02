@@ -328,3 +328,19 @@
     padding: 12px;
   }
 }
+
+
+/* Keep the logo and account button below the holiday banner on small screens. */
+@media (max-width: 760px), (max-height: 560px) and (pointer: coarse) {
+  .us-holiday-banner {
+    min-height: 34px;
+    padding: 6px 10px;
+    gap: 7px;
+    font-size: 11px;
+  }
+  .us-holiday-label { font-size: 8px; }
+  body.has-us-holiday .top-header,
+  body.has-us-holiday .top-auth-btn {
+    top: calc(44px + env(safe-area-inset-top));
+  }
+}
